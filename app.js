@@ -19,6 +19,7 @@
       filterLena: 'लेना है',
       filterDena: 'देना है',
       filterSettled: 'बराबर',
+      filterReminder: '🔔 रिमाइंडर',
       partyGave: 'दिए (You Gave)',
       partyGot: 'लिए (You Got)',
       btnDiye: 'दिए (You Gave)',
@@ -48,6 +49,7 @@
       filterLena: 'To Get',
       filterDena: 'To Give',
       filterSettled: 'Settled',
+      filterReminder: '🔔 Reminders',
       partyGave: 'Diye (You Gave)',
       partyGot: 'Liye (You Got)',
       btnDiye: 'Diye (You Gave)',
@@ -248,6 +250,48 @@
     }
   };
 
+  // Reminder Helper
+  const getReminderStatus = (party) => {
+    const date = (party && party.reminderDate) || '';
+    if (!date) return { status: 'none', date: '' };
+    const today = todayISO();
+    if (date < today) return { status: 'overdue', date };
+    if (date === today) return { status: 'today', date };
+    return { status: 'upcoming', date };
+  };
+
+  const renderReminderBanner = () => {
+    const bannerEl = el('reminder-banner');
+    const dueParties = state.parties
+      .map((p) => ({ party: p, reminder: getReminderStatus(p), stats: getPartyStats(p.id) }))
+      .filter((item) => item.reminder.status === 'today' || item.reminder.status === 'overdue');
+
+    if (dueParties.length === 0) {
+      bannerEl.classList.add('hidden');
+      bannerEl.innerHTML = '';
+      return;
+    }
+
+    const titleText = state.lang === 'hi'
+      ? `🔔 आज के रिमाइंडर (${dueParties.length})`
+      : `🔔 Due Reminders (${dueParties.length})`;
+
+    const chipsHtml = dueParties.map(({ party, reminder, stats }) => {
+      const isOverdue = reminder.status === 'overdue';
+      const label = isOverdue
+        ? `${party.name} (${formatDate(reminder.date)})`
+        : `${party.name} • ${state.lang === 'hi' ? 'आज' : 'Today'}`;
+      const amtTag = Math.abs(stats.net) > 0.005 ? ` (${formatINR(stats.net)})` : '';
+      return `<button type="button" class="reminder-chip ${isOverdue ? 'is-overdue' : ''}" data-reminder-party="${escapeHtml(party.id)}">${isOverdue ? '⚠️' : '🔔'} ${escapeHtml(label + amtTag)}</button>`;
+    }).join('');
+
+    bannerEl.innerHTML = `
+      <div class="reminder-banner-title">${titleText}</div>
+      <div class="reminder-chips">${chipsHtml}</div>
+    `;
+    bannerEl.classList.remove('hidden');
+  };
+
   // Render Parties Sidebar
   const renderParties = () => {
     const listEl = el('party-list');
@@ -255,7 +299,8 @@
 
     const enriched = state.parties.map((p) => ({
       ...p,
-      stats: getPartyStats(p.id)
+      stats: getPartyStats(p.id),
+      reminder: getReminderStatus(p)
     }));
 
     const filtered = enriched.filter((p) => {
@@ -269,11 +314,18 @@
       if (state.partyFilter === 'lena') return p.stats.net > 0.005;
       if (state.partyFilter === 'dena') return p.stats.net < -0.005;
       if (state.partyFilter === 'settled') return Math.abs(p.stats.net) <= 0.005;
+      if (state.partyFilter === 'reminder') return p.reminder.status !== 'none';
       return true;
     });
 
-    // Sort by latest activity or name
+    // Sort due/overdue reminders first, then latest activity or name
+    const reminderRank = { overdue: 0, today: 1, upcoming: 2, none: 3 };
     filtered.sort((a, b) => {
+      const ra = reminderRank[a.reminder.status];
+      const rb = reminderRank[b.reminder.status];
+      if (ra !== rb && (ra <= 1 || rb <= 1 || state.partyFilter === 'reminder')) {
+        return ra - rb;
+      }
       if (b.stats.lastDate !== a.stats.lastDate) {
         return (b.stats.lastDate || '').localeCompare(a.stats.lastDate || '');
       }
@@ -322,12 +374,25 @@
           ? formatDate(p.stats.lastDate)
           : (p.phone || (state.lang === 'hi' ? 'नया खाता' : 'New account')));
 
+      const rem = p.reminder;
+      let remItemClass = '';
+      let remBadgeHtml = '';
+      if (rem.status === 'today') {
+        remItemClass = 'reminder-due';
+        remBadgeHtml = `<span class="reminder-badge is-due">🔔 ${state.lang === 'hi' ? 'आज रिमाइंडर' : 'Due Today'}</span>`;
+      } else if (rem.status === 'overdue') {
+        remItemClass = 'reminder-overdue';
+        remBadgeHtml = `<span class="reminder-badge is-overdue">⚠️ ${formatDate(rem.date)}</span>`;
+      } else if (rem.status === 'upcoming') {
+        remBadgeHtml = `<span class="reminder-badge is-upcoming">🔔 ${formatDate(rem.date)}</span>`;
+      }
+
       return `
-        <div class="party-item ${isActive ? 'active' : ''}" data-party-id="${escapeHtml(p.id)}">
+        <div class="party-item ${isActive ? 'active' : ''} ${remItemClass}" data-party-id="${escapeHtml(p.id)}">
           <div class="party-item-left">
             <div class="avatar">${escapeHtml(initials)}</div>
             <div class="party-item-info">
-              <div class="party-item-name">${escapeHtml(p.name)}</div>
+              <div class="party-item-name">${escapeHtml(p.name)} ${remBadgeHtml}</div>
               <div class="party-item-sub">${escapeHtml(subText)}</div>
             </div>
           </div>
@@ -375,6 +440,22 @@
       noteBadge.classList.remove('hidden');
     } else {
       noteBadge.classList.add('hidden');
+    }
+
+    const remBadge = el('active-party-reminder');
+    const rem = getReminderStatus(party);
+    remBadge.classList.remove('is-due', 'is-overdue', 'is-upcoming', 'hidden');
+    if (rem.status === 'today') {
+      remBadge.textContent = state.lang === 'hi' ? `🔔 आज रिमाइंडर (${formatDate(rem.date)})` : `🔔 Due Today (${formatDate(rem.date)})`;
+      remBadge.classList.add('is-due');
+    } else if (rem.status === 'overdue') {
+      remBadge.textContent = state.lang === 'hi' ? `⚠️ बकाया रिमाइंडर (${formatDate(rem.date)})` : `⚠️ Overdue (${formatDate(rem.date)})`;
+      remBadge.classList.add('is-overdue');
+    } else if (rem.status === 'upcoming') {
+      remBadge.textContent = `🔔 ${formatDate(rem.date)}`;
+      remBadge.classList.add('is-upcoming');
+    } else {
+      remBadge.classList.add('hidden');
     }
 
     // WhatsApp Reminder Link
@@ -480,6 +561,7 @@
   const renderAll = () => {
     applyLanguage();
     renderGlobalSummary();
+    renderReminderBanner();
     renderParties();
     renderLedger();
   };
@@ -498,12 +580,13 @@
     });
   };
 
-  const openPartyModal = (party = null) => {
+  const openPartyModal = (party = null, focusReminder = false) => {
     el('party-id').value = party ? party.id : '';
     el('party-name').value = party ? party.name : '';
     el('party-phone').value = party ? (party.phone || '') : '';
     el('party-address').value = party ? (party.address || '') : '';
     el('party-note').value = party ? (party.note || '') : '';
+    el('party-reminder-date').value = party ? (party.reminderDate || '') : '';
     el('party-opening-amount').value = '';
     el('party-opening-note').value = '';
     setPartyOpeningType('gave');
@@ -512,7 +595,7 @@
       ? (state.lang === 'hi' ? 'पार्टी संपादित करें' : 'Edit Party')
       : (state.lang === 'hi' ? 'नई पार्टी जोड़ें' : 'Add New Party');
     openModal('modal-party');
-    setTimeout(() => el('party-name').focus(), 40);
+    setTimeout(() => el(focusReminder ? 'party-reminder-date' : 'party-name').focus(), 40);
   };
 
   const setTxModalType = (type) => {
@@ -649,16 +732,17 @@
       const phone = el('party-phone').value.trim();
       const address = el('party-address').value.trim();
       const note = el('party-note').value.trim();
+      const reminderDate = el('party-reminder-date').value || '';
       if (!name) return;
 
       if (id) {
         const idx = state.parties.findIndex((p) => p.id === id);
         if (idx !== -1) {
-          state.parties[idx] = { ...state.parties[idx], name, phone, address, note };
+          state.parties[idx] = { ...state.parties[idx], name, phone, address, note, reminderDate };
           showToast('पार्टी अपडेट हो गई');
         }
       } else {
-        const newParty = { id: uid(), name, phone, address, note };
+        const newParty = { id: uid(), name, phone, address, note, reminderDate };
         state.parties.push(newParty);
         state.activePartyId = newParty.id;
         const openingAmount = parseFloat(el('party-opening-amount').value);
@@ -684,10 +768,25 @@
       renderAll();
     });
 
-    // Edit & Delete Party
+    // Edit, Reminder & Delete Party
     el('btn-edit-party').addEventListener('click', () => {
       const party = state.parties.find((p) => p.id === state.activePartyId);
       if (party) openPartyModal(party);
+    });
+
+    el('btn-set-reminder').addEventListener('click', () => {
+      const party = state.parties.find((p) => p.id === state.activePartyId);
+      if (party) openPartyModal(party, true);
+    });
+
+    el('reminder-banner').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-reminder-party]');
+      if (!chip) return;
+      state.activePartyId = chip.getAttribute('data-reminder-party');
+      document.body.classList.add('mobile-ledger-open');
+      saveState();
+      renderParties();
+      renderLedger();
     });
 
     el('btn-delete-party').addEventListener('click', () => {

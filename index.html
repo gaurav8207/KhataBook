@@ -76,6 +76,9 @@
       </div>
     </section>
 
+    <!-- Due Reminder Alert Banner -->
+    <section id="reminder-banner" class="reminder-banner hidden" aria-live="polite"></section>
+
     <!-- Main Workspace: Sidebar (Parties) + Ledger Detail -->
     <main class="workspace">
       <!-- Left Panel: Party List -->
@@ -96,6 +99,7 @@
           <button class="pill" data-filter="lena" data-i18n="filterLena">लेना है</button>
           <button class="pill" data-filter="dena" data-i18n="filterDena">देना है</button>
           <button class="pill" data-filter="settled" data-i18n="filterSettled">बराबर</button>
+          <button class="pill" data-filter="reminder" data-i18n="filterReminder">🔔 रिमाइंडर</button>
         </div>
 
         <div class="party-list" id="party-list">
@@ -135,11 +139,13 @@
                   <span id="active-party-phone">📞 —</span>
                   <span id="active-party-address" class="hidden">📍 —</span>
                   <span id="active-party-note" class="party-note-badge hidden"></span>
+                  <span id="active-party-reminder" class="party-reminder-badge hidden"></span>
                 </div>
               </div>
             </div>
 
             <div class="ledger-header-actions">
+              <button id="btn-set-reminder" class="btn btn-ghost btn-sm" title="Set Reminder">🔔 रिमाइंडर</button>
               <a id="btn-whatsapp" class="btn btn-whatsapp btn-sm hidden" target="_blank" rel="noopener noreferrer">
                 💬 WhatsApp रिमाइंडर
               </a>
@@ -246,6 +252,10 @@
         <div class="form-group">
           <label for="party-note">नोट (वैकल्पिक)</label>
           <input type="text" id="party-note" placeholder="जैसे: थोक ग्राहक" maxlength="80" />
+        </div>
+        <div class="form-group">
+          <label for="party-reminder-date">रिमाइंडर तारीख़ (Reminder Date)</label>
+          <input type="date" id="party-reminder-date" />
         </div>
         <div id="party-opening-group" class="form-group">
           <label for="party-opening-amount">शुरुआती पैसे / लेन-देन (वैकल्पिक)</label>
