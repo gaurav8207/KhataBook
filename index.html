@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhataBook — दिए और लिए (Diye aur Liye)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">📒</div>
+        <div>
+          <h1 class="brand-title">KhataBook <span class="brand-sub">दिए और लिए</span></h1>
+          <p class="brand-tagline" data-i18n="tagline">सरल डिजिटल खाता — उधार और जमा का पूरा हिसाब</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-lang" class="btn btn-ghost btn-sm" title="Switch Language">
+          🌐 <span id="lang-label">Hinglish / हिंदी</span>
+        </button>
+        <button id="btn-backup" class="btn btn-ghost btn-sm" data-i18n="backup">
+          💾 बैकअप / रीस्टोर
+        </button>
+        <button id="btn-add-party-top" class="btn btn-primary btn-sm" data-i18n="addPartyBtn">
+          + नई पार्टी
+        </button>
+      </div>
+    </header>
+
+    <!-- Global Summary Cards -->
+    <section class="summary-grid" aria-label="Overall Summary">
+      <div class="summary-card card-gave">
+        <div class="summary-label">
+          <span class="dot dot-red"></span>
+          <span data-i18n="totalDiye">कुल दिए (Diye / You Gave)</span>
+        </div>
+        <div class="summary-value" id="global-total-gave">₹0</div>
+        <div class="summary-hint" data-i18n="totalDiyeHint">कुल उधार / भुगतान दिया गया</div>
+      </div>
+
+      <div class="summary-card card-got">
+        <div class="summary-label">
+          <span class="dot dot-green"></span>
+          <span data-i18n="totalLiye">कुल लिए (Liye / You Got)</span>
+        </div>
+        <div class="summary-value" id="global-total-got">₹0</div>
+        <div class="summary-hint" data-i18n="totalLiyeHint">कुल जमा / वापस मिला</div>
+      </div>
+
+      <div class="summary-card card-udhar">
+        <div class="summary-label">
+          <span class="dot dot-amber"></span>
+          <span data-i18n="totalUdhar">कुल उधार (Total Udhar)</span>
+        </div>
+        <div class="summary-value" id="global-total-udhar">₹0</div>
+        <div class="summary-hint" id="global-udhar-hint">ग्राहकों से लेना बाकी उधार</div>
+      </div>
+
+      <div class="summary-card card-net" id="global-net-card">
+        <div class="summary-label">
+          <span class="dot dot-blue"></span>
+          <span data-i18n="netBalance">कुल हिसाब (Net Balance)</span>
+        </div>
+        <div class="summary-value" id="global-net-value">₹0</div>
+        <div class="summary-hint" id="global-net-hint">सब हिसाब बराबर है</div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Sidebar (Parties) + Ledger Detail -->
+    <main class="workspace">
+      <!-- Left Panel: Party List -->
+      <aside class="panel parties-panel" id="parties-panel">
+        <div class="panel-header">
+          <h2 class="panel-title" data-i18n="partiesHeading">पार्टी / ग्राहक (<span id="party-count">0</span>)</h2>
+          <button id="btn-add-party" class="btn btn-primary btn-xs">+ जोड़ें</button>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="party-search" placeholder="नाम या फ़ोन से खोजें..." autocomplete="off" />
+          <button id="clear-search" class="clear-btn hidden" title="Clear">✕</button>
+        </div>
+
+        <div class="filter-pills" role="tablist" aria-label="Filter parties">
+          <button class="pill active" data-filter="all" data-i18n="filterAll">सभी</button>
+          <button class="pill" data-filter="lena" data-i18n="filterLena">लेना है</button>
+          <button class="pill" data-filter="dena" data-i18n="filterDena">देना है</button>
+          <button class="pill" data-filter="settled" data-i18n="filterSettled">बराबर</button>
+        </div>
+
+        <div class="party-list" id="party-list">
+          <!-- Party items rendered here -->
+        </div>
+      </aside>
+
+      <!-- Right Panel: Selected Party Ledger -->
+      <section class="panel ledger-panel" id="ledger-panel">
+        <!-- Empty State when no party selected -->
+        <div class="empty-workspace" id="empty-workspace">
+          <div class="empty-illustration">📖</div>
+          <h2 data-i18n="welcomeTitle">अपना खाता शुरू करें</h2>
+          <p data-i18n="welcomeDesc">
+            बाएँ तरफ़ से किसी पार्टी को चुनें या "+ नई पार्टी" बटन दबाकर नया खाता जोड़ें।
+            आप हर लेन-देन में <strong>दिए (Diye)</strong> और <strong>लिए (Liye)</strong> आसानी से दर्ज कर सकते हैं।
+          </p>
+          <div class="empty-actions">
+            <button id="btn-empty-add" class="btn btn-primary">+ नई पार्टी जोड़ें</button>
+            <button id="btn-load-demo" class="btn btn-ghost">✨ डेमो डेटा लोड करें</button>
+          </div>
+        </div>
+
+        <!-- Active Party Ledger View -->
+        <div class="ledger-view hidden" id="ledger-view">
+          <div class="ledger-header">
+            <div class="ledger-party-info">
+              <button id="btn-back-mobile" class="btn btn-ghost btn-xs mobile-only" title="Back">←</button>
+              <div class="avatar avatar-lg" id="active-party-avatar">A</div>
+              <div>
+                <div class="party-name-row">
+                  <h2 id="active-party-name">Party Name</h2>
+                  <button id="btn-edit-party" class="icon-btn" title="Edit Party">✏️</button>
+                  <button id="btn-delete-party" class="icon-btn" title="Delete Party">🗑️</button>
+                </div>
+                <div class="party-meta">
+                  <span id="active-party-phone">📞 —</span>
+                  <span id="active-party-address" class="hidden">📍 —</span>
+                  <span id="active-party-note" class="party-note-badge hidden"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ledger-header-actions">
+              <a id="btn-whatsapp" class="btn btn-whatsapp btn-sm hidden" target="_blank" rel="noopener noreferrer">
+                💬 WhatsApp रिमाइंडर
+              </a>
+              <button id="btn-export-csv" class="btn btn-ghost btn-sm" title="Export CSV">📊 CSV</button>
+              <button id="btn-print" class="btn btn-ghost btn-sm" title="Print / PDF">🖨️ प्रिंट</button>
+            </div>
+          </div>
+
+          <!-- Party Balance Strip -->
+          <div class="party-balance-strip">
+            <div class="strip-item">
+              <span class="strip-label" data-i18n="partyGave">दिए (You Gave)</span>
+              <span class="strip-val text-red" id="party-total-gave">₹0</span>
+            </div>
+            <div class="strip-divider"></div>
+            <div class="strip-item">
+              <span class="strip-label" data-i18n="partyGot">लिए (You Got)</span>
+              <span class="strip-val text-green" id="party-total-got">₹0</span>
+            </div>
+            <div class="strip-divider"></div>
+            <div class="strip-item strip-net">
+              <span class="strip-label" id="party-net-label">नेट बैलेंस</span>
+              <span class="strip-val" id="party-net-value">₹0</span>
+            </div>
+          </div>
+
+          <!-- Primary Diye / Liye Action Buttons -->
+          <div class="diye-liye-bar">
+            <button id="btn-give" class="btn-action btn-gave">
+              <span class="action-icon">↗️</span>
+              <div>
+                <div class="action-title" data-i18n="btnDiye">दिए (You Gave)</div>
+                <div class="action-sub" data-i18n="btnDiyeSub">उधार दिया / पैसे दिए</div>
+              </div>
+            </button>
+            <button id="btn-get" class="btn-action btn-got">
+              <span class="action-icon">↙️</span>
+              <div>
+                <div class="action-title" data-i18n="btnLiye">लिए (You Got)</div>
+                <div class="action-sub" data-i18n="btnLiyeSub">पैसे मिले / जमा लिया</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Transaction Filter Row -->
+          <div class="tx-toolbar">
+            <h3 class="tx-heading" data-i18n="txHistory">लेन-देन का विवरण (<span id="tx-count">0</span>)</h3>
+            <div class="tx-filters">
+              <input type="text" id="tx-search" class="input-sm" placeholder="विवरण खोजें..." />
+              <select id="tx-type-filter" class="input-sm">
+                <option value="all">सभी (All)</option>
+                <option value="gave">सिर्फ़ दिए (Diye)</option>
+                <option value="got">सिर्फ़ लिए (Liye)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Transactions Table / List -->
+          <div class="tx-table-wrap">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colDate">तारीख़ और विवरण</th>
+                  <th class="num" data-i18n="colGave">दिए (Diye)</th>
+                  <th class="num" data-i18n="colGot">लिए (Liye)</th>
+                  <th class="num" data-i18n="colBal">बैलेंस</th>
+                  <th class="actions-col"></th>
+                </tr>
+              </thead>
+              <tbody id="tx-tbody">
+                <!-- Rows rendered by JS -->
+              </tbody>
+            </table>
+            <div class="tx-empty hidden" id="tx-empty">
+              <p data-i18n="noTx">अभी कोई लेन-देन दर्ज नहीं है। ऊपर दिए गए "दिए" या "लिए" बटन से पहला एंट्री जोड़ें।</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Add / Edit Party -->
+  <div class="modal-backdrop hidden" id="modal-party">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-party-title">
+      <div class="modal-header">
+        <h3 id="modal-party-title">नई पार्टी जोड़ें</h3>
+        <button class="icon-btn modal-close" data-close="modal-party">✕</button>
+      </div>
+      <form id="form-party" class="modal-body">
+        <input type="hidden" id="party-id" />
+        <div class="form-group">
+          <label for="party-name">पार्टी / ग्राहक का नाम <span class="req">*</span></label>
+          <input type="text" id="party-name" required placeholder="जैसे: रमेश किराना, सुरेश जी" maxlength="60" />
+        </div>
+        <div class="form-group">
+          <label for="party-phone">मोबाइल नंबर (WhatsApp के लिए)</label>
+          <input type="tel" id="party-phone" placeholder="जैसे: 9876543210" maxlength="15" />
+        </div>
+        <div class="form-group">
+          <label for="party-address">पता (Address)</label>
+          <input type="text" id="party-address" placeholder="जैसे: मेन मार्केट, दुकान नंबर 4" maxlength="120" />
+        </div>
+        <div class="form-group">
+          <label for="party-note">नोट (वैकल्पिक)</label>
+          <input type="text" id="party-note" placeholder="जैसे: थोक ग्राहक" maxlength="80" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-party">रद्द करें</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-party">सहेजें (Save)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Transaction (Diye / Liye) -->
+  <div class="modal-backdrop hidden" id="modal-tx">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-tx-title">
+      <div class="modal-header" id="modal-tx-header">
+        <h3 id="modal-tx-title">लेन-देन जोड़ें</h3>
+        <button class="icon-btn modal-close" data-close="modal-tx">✕</button>
+      </div>
+      <form id="form-tx" class="modal-body">
+        <input type="hidden" id="tx-id" />
+        <input type="hidden" id="tx-type" value="gave" />
+
+        <div class="tx-type-switch" id="tx-type-switch">
+          <button type="button" class="switch-btn active-gave" data-tx-type="gave">↗️ दिए (You Gave)</button>
+          <button type="button" class="switch-btn" data-tx-type="got">↙️ लिए (You Got)</button>
+        </div>
+
+        <div class="form-group">
+          <label for="tx-amount">राशि (Amount ₹) <span class="req">*</span></label>
+          <div class="amount-input-wrap">
+            <span class="rupee-prefix">₹</span>
+            <input type="number" id="tx-amount" required min="0.01" step="0.01" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="tx-date">तारीख़ (Date) <span class="req">*</span></label>
+          <input type="date" id="tx-date" required />
+        </div>
+
+        <div class="form-group">
+          <label for="tx-note">विवरण / सामान / नोट</label>
+          <input type="text" id="tx-note" placeholder="जैसे: आटा 10 किलो, नकद जमा, UPI पेमेंट" maxlength="120" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-tx">रद्द करें</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-tx">दर्ज करें (Save)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Backup / Restore -->
+  <div class="modal-backdrop hidden" id="modal-backup">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-backup-title">
+      <div class="modal-header">
+        <h3 id="modal-backup-title">💾 डेटा बैकअप और रीस्टोर</h3>
+        <button class="icon-btn modal-close" data-close="modal-backup">✕</button>
+      </div>
+      <div class="modal-body backup-body">
+        <p class="backup-desc">
+          आपका पूरा खाता आपके ब्राउज़र में सुरक्षित रहता है। फ़ोन या कंप्यूटर बदलने पर नीचे दिए बटन से बैकअप फ़ाइल डाउनलोड या अपलोड करें।
+        </p>
+        <div class="backup-actions">
+          <button id="btn-download-json" class="btn btn-primary">⬇️ बैकअप डाउनलोड करें (JSON)</button>
+          <label class="btn btn-ghost file-upload-label">
+            ⬆️ बैकअप अपलोड करें (Restore)
+            <input type="file" id="input-restore-json" accept="application/json,.json" hidden />
+          </label>
+        </div>
+        <hr class="divider" />
+        <div class="danger-zone">
+          <div>
+            <strong>सभी डेटा साफ़ करें</strong>
+            <p class="muted-sm">सावधानी: इससे सभी पार्टियाँ और लेन-देन हमेशा के लिए हट जाएंगे।</p>
+          </div>
+          <button id="btn-clear-all" class="btn btn-danger-outline btn-sm">रीसेट करें</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
