@@ -261,7 +261,8 @@
         const matchName = p.name.toLowerCase().includes(q);
         const matchPhone = (p.phone || '').toLowerCase().includes(q);
         const matchAddr = (p.address || '').toLowerCase().includes(q);
-        if (!matchName && !matchPhone && !matchAddr) return false;
+        const matchNote = (p.note || '').toLowerCase().includes(q);
+        if (!matchName && !matchPhone && !matchAddr && !matchNote) return false;
       }
       if (state.partyFilter === 'lena') return p.stats.net > 0.005;
       if (state.partyFilter === 'dena') return p.stats.net < -0.005;
@@ -276,6 +277,17 @@
       }
       return a.name.localeCompare(b.name);
     });
+
+    // Auto-select best matching party when searching so its full data shows immediately
+    if (q && filtered.length > 0) {
+      const exactMatch = filtered.find((p) => p.name.trim().toLowerCase() === q);
+      const prefixMatch = filtered.find((p) => p.name.trim().toLowerCase().startsWith(q));
+      const bestMatch = exactMatch || prefixMatch || filtered[0];
+      const activeInFiltered = filtered.some((p) => p.id === state.activePartyId);
+      if (!activeInFiltered || (exactMatch && state.activePartyId !== exactMatch.id)) {
+        state.activePartyId = bestMatch.id;
+      }
+    }
 
     el('party-count').textContent = state.parties.length;
 
@@ -665,6 +677,21 @@
       state.partySearch = e.target.value;
       el('clear-search').classList.toggle('hidden', !state.partySearch);
       renderParties();
+      if (state.partySearch.trim()) {
+        renderLedger();
+      }
+    });
+
+    el('party-search').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const firstMatch = el('party-list').querySelector('.party-item');
+      if (!firstMatch) return;
+      e.preventDefault();
+      state.activePartyId = firstMatch.getAttribute('data-party-id');
+      document.body.classList.add('mobile-ledger-open');
+      saveState();
+      renderParties();
+      renderLedger();
     });
 
     el('clear-search').addEventListener('click', () => {
