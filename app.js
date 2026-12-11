@@ -5,6 +5,7 @@
     hi: {
       tagline: 'सरल डिजिटल खाता — उधार और जमा का पूरा हिसाब',
       backup: '💾 बैकअप / रीस्टोर',
+      quickTxBtn: '+ पैसे जोड़ें',
       addPartyBtn: '+ नई पार्टी',
       totalDiye: 'कुल दिए (Diye / You Gave)',
       totalDiyeHint: 'कुल उधार / भुगतान दिया गया',
@@ -33,6 +34,7 @@
     en: {
       tagline: 'Simple Digital Ledger — Track Diye (Gave) & Liye (Got)',
       backup: '💾 Backup / Restore',
+      quickTxBtn: '+ Add Money',
       addPartyBtn: '+ New Party',
       totalDiye: 'Total Diye (You Gave)',
       totalDiyeHint: 'Total credit / amount given',
@@ -486,12 +488,26 @@
   const openModal = (id) => el(id).classList.remove('hidden');
   const closeModal = (id) => el(id).classList.add('hidden');
 
+  const setPartyOpeningType = (type) => {
+    el('party-opening-type').value = type;
+    document.querySelectorAll('#party-opening-switch .switch-btn').forEach((btn) => {
+      btn.classList.remove('active-gave', 'active-got');
+      if (btn.dataset.openingType === type) {
+        btn.classList.add(type === 'gave' ? 'active-gave' : 'active-got');
+      }
+    });
+  };
+
   const openPartyModal = (party = null) => {
     el('party-id').value = party ? party.id : '';
     el('party-name').value = party ? party.name : '';
     el('party-phone').value = party ? (party.phone || '') : '';
     el('party-address').value = party ? (party.address || '') : '';
     el('party-note').value = party ? (party.note || '') : '';
+    el('party-opening-amount').value = '';
+    el('party-opening-note').value = '';
+    setPartyOpeningType('gave');
+    el('party-opening-group').classList.toggle('hidden', Boolean(party));
     el('modal-party-title').textContent = party
       ? (state.lang === 'hi' ? 'पार्टी संपादित करें' : 'Edit Party')
       : (state.lang === 'hi' ? 'नई पार्टी जोड़ें' : 'Add New Party');
@@ -510,7 +526,17 @@
   };
 
   const openTxModal = (type = 'gave', tx = null) => {
-    if (!state.activePartyId) return;
+    if (state.parties.length === 0) {
+      showToast(state.lang === 'hi' ? 'पहले एक पार्टी जोड़ें' : 'Please add a party first');
+      openPartyModal();
+      return;
+    }
+    const selectEl = el('tx-party-select');
+    const selectedPartyId = tx ? tx.partyId : (state.activePartyId || state.parties[0].id);
+    selectEl.innerHTML = state.parties.map((p) => {
+      const selected = p.id === selectedPartyId ? 'selected' : '';
+      return `<option value="${escapeHtml(p.id)}" ${selected}>${escapeHtml(p.name)}</option>`;
+    }).join('');
     el('tx-id').value = tx ? tx.id : '';
     setTxModalType(tx ? tx.type : type);
     el('tx-amount').value = tx ? tx.amount : '';
@@ -604,11 +630,16 @@
       renderAll();
     });
 
-    // Add Party triggers
+    // Add Party & Quick Money triggers
+    el('btn-quick-tx').addEventListener('click', () => openTxModal('gave'));
     el('btn-add-party').addEventListener('click', () => openPartyModal());
     el('btn-add-party-top').addEventListener('click', () => openPartyModal());
     el('btn-empty-add').addEventListener('click', () => openPartyModal());
     el('btn-load-demo').addEventListener('click', loadDemoData);
+
+    document.querySelectorAll('#party-opening-switch .switch-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setPartyOpeningType(btn.dataset.openingType));
+    });
 
     // Save Party
     el('form-party').addEventListener('submit', (e) => {
@@ -630,8 +661,22 @@
         const newParty = { id: uid(), name, phone, address, note };
         state.parties.push(newParty);
         state.activePartyId = newParty.id;
+        const openingAmount = parseFloat(el('party-opening-amount').value);
+        if (openingAmount > 0) {
+          const openingType = el('party-opening-type').value === 'got' ? 'got' : 'gave';
+          const openingNote = el('party-opening-note').value.trim();
+          state.transactions.push({
+            id: uid(),
+            partyId: newParty.id,
+            type: openingType,
+            amount: openingAmount,
+            date: todayISO(),
+            note: openingNote || (openingType === 'gave' ? 'शुरुआती दिए (Opening)' : 'शुरुआती लिए (Opening)'),
+            createdAt: Date.now()
+          });
+        }
         document.body.classList.add('mobile-ledger-open');
-        showToast('नई पार्टी जुड़ गई');
+        showToast(openingAmount > 0 ? 'नई पार्टी और पैसे दर्ज हो गए' : 'नई पार्टी जुड़ गई');
       }
 
       saveState();
@@ -721,25 +766,29 @@
     // Save Transaction
     el('form-tx').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!state.activePartyId) return;
+      const partyId = el('tx-party-select').value || state.activePartyId;
+      if (!partyId) return;
       const id = el('tx-id').value;
       const type = el('tx-type').value === 'got' ? 'got' : 'gave';
       const amount = parseFloat(el('tx-amount').value);
       const date = el('tx-date').value || todayISO();
       const note = el('tx-note').value.trim();
 
-      if (!amount || amount <= 0) return;
+      if (!amount || amount <= 0) {
+        showToast(state.lang === 'hi' ? 'कृपया सही राशि डालें' : 'Please enter a valid amount');
+        return;
+      }
 
       if (id) {
         const idx = state.transactions.findIndex((t) => t.id === id);
         if (idx !== -1) {
-          state.transactions[idx] = { ...state.transactions[idx], type, amount, date, note };
+          state.transactions[idx] = { ...state.transactions[idx], partyId, type, amount, date, note };
           showToast('लेन-देन अपडेट हो गया');
         }
       } else {
         state.transactions.push({
           id: uid(),
-          partyId: state.activePartyId,
+          partyId,
           type,
           amount,
           date,
@@ -749,6 +798,8 @@
         showToast(type === 'gave' ? 'दिए (Diye) दर्ज हो गया' : 'लिए (Liye) दर्ज हो गया');
       }
 
+      state.activePartyId = partyId;
+      document.body.classList.add('mobile-ledger-open');
       saveState();
       closeModal('modal-tx');
       renderAll();

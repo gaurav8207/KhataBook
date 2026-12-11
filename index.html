@@ -28,6 +28,9 @@
         <button id="btn-backup" class="btn btn-ghost btn-sm" data-i18n="backup">
           💾 बैकअप / रीस्टोर
         </button>
+        <button id="btn-quick-tx" class="btn btn-ghost btn-sm" data-i18n="quickTxBtn">
+          + पैसे जोड़ें
+        </button>
         <button id="btn-add-party-top" class="btn btn-primary btn-sm" data-i18n="addPartyBtn">
           + नई पार्टी
         </button>
@@ -244,6 +247,19 @@
           <label for="party-note">नोट (वैकल्पिक)</label>
           <input type="text" id="party-note" placeholder="जैसे: थोक ग्राहक" maxlength="80" />
         </div>
+        <div id="party-opening-group" class="form-group">
+          <label for="party-opening-amount">शुरुआती पैसे / लेन-देन (वैकल्पिक)</label>
+          <input type="hidden" id="party-opening-type" value="gave" />
+          <div class="tx-type-switch" id="party-opening-switch">
+            <button type="button" class="switch-btn active-gave" data-opening-type="gave">↗️ दिए (You Gave)</button>
+            <button type="button" class="switch-btn" data-opening-type="got">↙️ लिए (You Got)</button>
+          </div>
+          <div class="amount-input-wrap">
+            <span class="rupee-prefix">₹</span>
+            <input type="number" id="party-opening-amount" min="0" step="0.01" placeholder="0.00 (राशि डालें)" />
+          </div>
+          <input type="text" id="party-opening-note" placeholder="विवरण (जैसे: पुराना हिसाब)" maxlength="120" />
+        </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close="modal-party">रद्द करें</button>
           <button type="submit" class="btn btn-primary" id="btn-save-party">सहेजें (Save)</button>
@@ -262,6 +278,11 @@
       <form id="form-tx" class="modal-body">
         <input type="hidden" id="tx-id" />
         <input type="hidden" id="tx-type" value="gave" />
+
+        <div class="form-group" id="tx-party-group">
+          <label for="tx-party-select">पार्टी / ग्राहक चुनें <span class="req">*</span></label>
+          <select id="tx-party-select" required></select>
+        </div>
 
         <div class="tx-type-switch" id="tx-type-switch">
           <button type="button" class="switch-btn active-gave" data-tx-type="gave">↗️ दिए (You Gave)</button>
